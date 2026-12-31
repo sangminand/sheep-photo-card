@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2027 나만의 양 증명사진 연하장</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Pretendard & Noto Sans KR -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --outer-bg: #F2F2F2;
+      --app-bg: #FFFFFF;
+      --ink: #111111;
+      --muted: #555555;
+      --border: #E2E2E2;
+      --brand-red: #FF0000;
+      --studio-grad: linear-gradient(180deg, #FF0000 0%, #FF4E42 36%, #FFA19A 72%, #FFFFFF 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--outer-bg);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Mobile-First Viewport Shell (max-width 430px centered on desktop) */
+    .app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      background-color: var(--app-bg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 450px) {
+      .app-shell {
+        width: 100%;
+        max-width: 430px;
+        height: 100dvh;
+        max-height: 880px;
+        box-shadow: 0 20px 56px rgba(0, 0, 0, 0.09);
+        border: 1px solid #E8E8E8;
+      }
+    }
+
+    /* =========================================================
+       1-1 ~ 1-3 LOADING OVERLAY
+       ========================================================= */
+    #screen-loading {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background-color: #FFFFFF;
+      overflow: hidden;
+      transform: translateY(0%);
+      transition: transform 0.65s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+
+    #screen-loading.exit-up {
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
+
+    #loading-grad-bg {
+      position: absolute;
+      inset: 0;
+      background: var(--studio-grad);
+      transform: translateY(-100%);
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #loading-grad-bg.enter {
+      transform: translateY(0%);
+    }
+
+    .loading-stack {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .loading-card {
+      position: absolute;
+      width: 148px;
+      aspect-ratio: 3 / 4;
+      background: #FFFFFF;
+      border: 5px solid #FFFFFF;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+      opacity: 0;
+      transform: scale(1.08) translateY(-12px);
+      transition: opacity 0.42s ease-out, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .loading-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .loading-card.show-1 {
+      opacity: 1;
+      transform: rotate(0deg) scale(1) translateY(0);
+    }
+
+    .loading-card.show-2 {
+      opacity: 1;
+      transform: rotate(14deg) scale(1) translateY(0);
+    }
+
+    .loading-card.show-3 {
+      opacity: 1;
+      transform: rotate(-12deg) scale(1) translateY(0);
+    }
+
+    /* =========================================================
+       2-3 CAMERA SHUTTER WHITE FLASH
+       ========================================================= */
+    #flash-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background-color: #FFFFFF;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* =========================================================
+       SCREENS (2-1, 2-2, 2-4)
+       ========================================================= */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background-color: #FFFFFF;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .screen-pad {
+      padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+    }
+
+    /* Shared 3:4 Portrait Canvas Frame */
+    .portrait-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border: 1px solid var(--border);
+      background-color: #FFFFFF;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+
+    /* Step 2 preview does not require drawing, so allow vertical scroll over it */
+    #frame-2-2,
+    #frame-2-2 canvas {
+      touch-action: pan-y;
+    }
+
+    .center-guide {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      border-left: 1px dashed #DFDFDF;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .silhouette-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.20;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .anchor-dot {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background-color: #FF0000;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .anchor-dot.pulse::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 0, 0, 0.55);
+      animation: dotPulse 1.6s ease-out infinite;
+    }
+
+    @keyframes dotPulse {
+      0% { transform: scale(0.7); opacity: 0.9; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+
+    .portrait-frame canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 5;
+    }
+
+    /* Minimal Bordered Control Cards */
+    .control-box {
+      border: 1px solid var(--border);
+      background-color: #FFFFFF;
+      padding: 10px 14px;
+      border-radius: 0px;
+      flex-shrink: 0;
+    }
+
+    /* Figma Red-Thumb Slider */
+    input[type="range"].red-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: #E2E2E2;
+      outline: none;
+      cursor: pointer;
+      margin: 6px 0 2px;
+    }
+
+    input[type="range"].red-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #FF0000;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].red-slider::-webkit-slider-thumb:active {
+      transform: scale(1.25);
+    }
+
+    input[type="range"].red-slider::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #FF0000;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Swatches Row (8 Figma Swatches) */
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      padding: 0;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .swatch-btn:active {
+      transform: scale(0.9);
+    }
+
+    .swatch-btn.active {
+      outline: 2px solid #111111;
+      outline-offset: 2px;
+    }
+
+    /* Bottom 2-Column Action Bar */
+    .btn-row {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 14px;
+      padding-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .btn-outline {
+      height: 44px;
+      background-color: #FFFFFF;
+      border: 1px solid #D9D9D9;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-outline:hover {
+      background-color: #F7F7F7;
+    }
+
+    .btn-red {
+      height: 44px;
+      background-color: var(--brand-red);
+      border: none;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-red:hover {
+      background-color: #E60000;
+    }
+
+    /* Screen 2-4 Final ID Photo Result */
+    #screen-step4 {
+      background: var(--studio-grad);
+      padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+    }
+
+    .id-photo-card {
+      position: relative;
+      width: 68%;
+      aspect-ratio: 3 / 4;
+      background: #FFFFFF;
+      border: 8px solid #FFFFFF;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+      flex-shrink: 0;
+      margin: 12px 0;
+    }
+
+    .id-photo-card.framed {
+      border: 0;
+    }
+
+    #result-composite-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #result-composite-img {
+      width: 100%;
+      height: 100%;
+      display: none;
+      object-fit: cover;
+      -webkit-touch-callout: default;
+      -webkit-user-select: auto;
+      user-select: auto;
+      pointer-events: auto;
+    }
+
+    /* Save Image Modal (In-App Browser & iOS Long-Press Support) */
+    #save-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 65;
+      background: rgba(0, 0, 0, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #save-modal.show {
+      display: flex;
+    }
+
+    .save-modal-card {
+      width: 100%;
+      max-width: 340px;
+      max-height: 92%;
+      overflow-y: auto;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      padding: 18px 18px max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.25);
+    }
+
+    .save-modal-close {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .save-modal-img-wrap {
+      width: 72%;
+      aspect-ratio: 3 / 4;
+      background: #FFFFFF;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    #save-modal-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      -webkit-touch-callout: default;
+      -webkit-user-select: auto;
+      user-select: auto;
+      pointer-events: auto;
+    }
+
+    .save-modal-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* Toast */
+    #toast {
+      position: absolute;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 90;
+      background: rgba(17, 17, 17, 0.92);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 9px 16px;
+      border-radius: 2px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+
+    <!-- =========================================================
+         1-1 ~ 1-3 LOADING OVERLAY
+         ========================================================= -->
+    <div id="screen-loading" aria-label="로딩 화면">
+      <div id="loading-grad-bg"></div>
+      <div class="loading-stack">
+        <div id="load-card-1" class="loading-card"><img id="load-img-1" alt="양 증명사진 예시 1" /></div>
+        <div id="load-card-2" class="loading-card"><img id="load-img-2" alt="양 증명사진 예시 2" /></div>
+        <div id="load-card-3" class="loading-card"><img id="load-img-3" alt="양 증명사진 예시 3" /></div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         2-3 CAMERA SHUTTER WHITE FLASH
+         ========================================================= -->
+    <div id="flash-overlay"></div>
+
+    <!-- =========================================================
+         2-1: Step 1. 나의 뿔 그리기
+         ========================================================= -->
+    <section id="screen-step1" class="screen screen-pad active">
+      <h1 class="text-[18px] font-bold tracking-tight text-[#111111] mb-3">Step 1. 나의 뿔 그리기</h1>
+
+      <div id="frame-2-1" class="portrait-frame">
+        <img id="silhouette-2-1" class="silhouette-img" alt="양 실루엣" />
+        <div class="center-guide"></div>
+        <!-- Horn root anchor dots (x: 30.5%, 69.5%, y: 20.5%) -->
+        <div id="dot-left" class="anchor-dot pulse" style="left: 30.5%; top: 20.5%;"></div>
+        <div id="dot-right" class="anchor-dot pulse" style="left: 69.5%; top: 20.5%;"></div>
+        <canvas id="draw-canvas" class="cursor-crosshair"></canvas>
+      </div>
+
+      <!-- Thickness Slider Card -->
+      <div class="control-box mt-3">
+        <div class="flex items-center justify-between text-[11px] font-medium text-[#555555]">
+          <span>얇게</span>
+          <span>두껍게</span>
+        </div>
+        <input id="slider-thick-1" type="range" min="0.55" max="1.60" step="0.02" value="1.00" class="red-slider" aria-label="뿔 굵기 조절" />
+      </div>
+
+      <!-- Bottom Action Buttons -->
+      <div class="btn-row">
+        <button id="btn-clear-1" type="button" class="btn-outline">다시 그리기</button>
+        <button id="btn-to-2-2" type="button" class="btn-red">뿔 3D 변환하기</button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         2-2: Step 2. 뿔 다듬기
+         ========================================================= -->
+    <section id="screen-step2" class="screen screen-pad">
+      <h2 class="text-[18px] font-bold tracking-tight text-[#111111] mb-3">Step 2. 뿔 다듬기</h2>
+
+      <div id="frame-2-2" class="portrait-frame">
+        <img id="silhouette-2-2" class="silhouette-img" alt="양 실루엣" />
+        <div class="center-guide"></div>
+        <div class="anchor-dot" style="left: 30.5%; top: 20.5%; opacity: 0.30;"></div>
+        <div class="anchor-dot" style="left: 69.5%; top: 20.5%; opacity: 0.30;"></div>
+        <!-- Three.js WebGL Canvas mounts here -->
+      </div>
+
+      <!-- Thickness Slider Card -->
+      <div class="control-box mt-3">
+        <div class="flex items-center justify-between text-[11px] font-medium text-[#555555]">
+          <span>얇게</span>
+          <span>두껍게</span>
+        </div>
+        <input id="slider-thick-2" type="range" min="0.55" max="1.60" step="0.02" value="1.00" class="red-slider" aria-label="3D 뿔 굵기 조절" />
+      </div>
+
+      <!-- Color Picker Card (8 Figma Swatches) -->
+      <div class="control-box mt-2">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-medium text-[#555555]">뿔 색상 선택하기</span>
+        </div>
+        <div id="swatch-row" class="flex items-center justify-between gap-1">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+
+      <!-- Bottom Action Buttons -->
+      <div class="btn-row">
+        <button id="btn-back-2-1" type="button" class="btn-outline">다시 그리기</button>
+        <button id="btn-take-photo" type="button" class="btn-red">증명사진 찍기</button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         2-4: 최종 증명사진 결과 & 저장
+         ========================================================= -->
+    <section id="screen-step4" class="screen">
+      <div class="flex-1 flex flex-col items-center justify-center">
+        <div id="id-photo-card" class="id-photo-card">
+          <canvas id="result-composite-canvas"></canvas>
+          <img id="result-composite-img" alt="완성된 나만의 양 증명사진" />
+        </div>
+      </div>
+
+      <!-- Bottom Action Buttons -->
+      <div class="btn-row">
+        <button id="btn-restart" type="button" class="btn-outline">다시 그리기</button>
+        <button id="btn-save-png" type="button" class="btn-red">증명사진 저장하기</button>
+      </div>
+    </section>
+
+    <!-- Save Image Modal (Instagram / KakaoTalk / iOS Safe Save) -->
+    <div id="save-modal" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+      <div class="save-modal-card">
+        <div class="flex items-center justify-between w-full mb-2">
+          <h3 id="save-modal-title" class="text-[14px] font-bold text-[#111111]">증명사진 저장하기</h3>
+          <button id="btn-close-save-modal" type="button" class="save-modal-close" aria-label="닫기">✕</button>
+        </div>
+        <p id="save-modal-desc" class="text-[12px] text-[#555555] text-center leading-relaxed mb-3">
+          아래 사진을 <strong class="text-[#FF0000]">꾹 눌러</strong> 사진첩에 저장해 주세요.
+        </p>
+        <div class="save-modal-img-wrap">
+          <img id="save-modal-img" alt="저장할 나만의 양 증명사진" />
+        </div>
+        <div class="save-modal-actions">
+          <button id="btn-share-save" type="button" class="btn-red" style="display: none;">공유 / 사진에 저장</button>
+          <button id="btn-retry-download" type="button" class="btn-outline" style="display: none;">파일로 다운로드</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" role="status" aria-live="polite"></div>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. CONFIG, CONSTANTS & STATE
+         ========================================================= */
+      const ASSET_PATHS = {
+        sheepBase: './assets/sheep-base.png',
+        silhouette: './assets/silhouette.png',
+        loading0: './assets/loading-1.png',
+        loading1: './assets/loading-2.png',
+        loading2: './assets/loading-3.png',
+      };
+
+      const ASPECT_H = 4 / 3; // Exact 3:4 portrait aspect ratio
+      const ANCHOR_L = { x: 0.305, y: 0.205 };
+      const ANCHOR_R = { x: 0.695, y: 0.205 };
+      const NATURAL_HORN_HEX = '#B8966E';
+
+      const FIGMA_SWATCHES = [
+        { name: '레드', hex: '#FF0000' },
+        { name: '오렌지', hex: '#FF8A00' },
+        { name: '옐로우', hex: '#FFE600' },
+        { name: '그린', hex: '#00D624' },
+        { name: '블루', hex: '#0085FF' },
+        { name: '퍼플', hex: '#9E00FF' },
+        { name: '실버', hex: '#D4D4D4' },
+        { name: '블랙', hex: '#111111' },
+      ];
+
+      const state = {
+        screen: 'step1',
+        rawPoints: [],
+        isDrawing: false,
+        thickness: 1.0,
+        activeSwatchHex: null,      // null = natural photorealistic keratin horn
+        hornColor: NATURAL_HORN_HEX,
+        lastHornCanvas: null,
+        exportDataURL: null,
+        exportBlob: null,
+        exportFile: null,
+      };
+
+      const assets = {
+        rawSheepImg: null,
+        hasRealSheep: false,
+        trimmedSheepCanvas: null,
+        earOcclusionCanvas: null,
+        autoSilhouetteURL: null,
+        fallbackSilhouetteURL: null,
+        fallbackSheepCanvas: null,
+        customSilhouetteURL: null,
+        loadingURLs: [],
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('show');
+        }, 2400);
+      }
+
+      // Detect in-app browsers (Instagram, Threads, KakaoTalk, Naver, etc.) where <a download> is blocked
+      const UA = navigator.userAgent || '';
+      function isInAppBrowser() {
+        return /Instagram|Barcelona|KAKAOTALK|NAVER|FBAN|FBAV|FB_IAB|Line|DaumApps|Twitter|MicroMessenger|wv\)/i.test(UA);
+      }
+
+      function isIOS() {
+        return /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      }
+
+      // Synchronously convert dataURL to Blob so Web Share API retains user gesture activation
+      function dataURLToBlob(dataURL) {
+        const parts = dataURL.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+        const binary = atob(parts[1]);
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new Blob([bytes], { type: mime });
+      }
+
+      function buildExportAssets() {
+        if (!state.lastHornCanvas) return false;
+        const W = 1050, H = 1400, BORDER = 36;
+        const innerW = W - BORDER * 2;
+        const innerH = H - BORDER * 2;
+
+        const out = document.createElement('canvas');
+        out.width = W;
+        out.height = H;
+        const ctx = out.getContext('2d');
+
+        // Crisp white ID photo outer frame
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, W, H);
+
+        // Inner composite
+        const inner = document.createElement('canvas');
+        inner.width = innerW;
+        inner.height = innerH;
+        renderPhotographicComposite(inner.getContext('2d'), innerW, innerH, state.lastHornCanvas);
+        ctx.drawImage(inner, BORDER, BORDER, innerW, innerH);
+
+        state.exportDataURL = null;
+        state.exportBlob = null;
+        state.exportFile = null;
+
+        try {
+          const dataURL = out.toDataURL('image/png');
+          state.exportDataURL = dataURL;
+          const blob = dataURLToBlob(dataURL);
+          state.exportBlob = blob;
+          if (typeof File === 'function') {
+            try {
+              state.exportFile = new File([blob], 'my-sheep-id-photo.png', { type: 'image/png' });
+            } catch (_) {
+              state.exportFile = null;
+            }
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function canShareExportFile() {
+        if (!state.exportFile || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') {
+          return false;
+        }
+        try {
+          return navigator.canShare({ files: [state.exportFile] });
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function renderFinalCompositePreview() {
+        const card = document.getElementById('id-photo-card');
+        const canvas = document.getElementById('result-composite-canvas');
+        const img = document.getElementById('result-composite-img');
+
+        // Always keep canvas rendered as fallback in case dataURL extraction fails
+        const W = 978, H = 1328;
+        canvas.width = W;
+        canvas.height = H;
+        renderPhotographicComposite(canvas.getContext('2d'), W, H, state.lastHornCanvas);
+
+        // Pre-build final bordered PNG so users can long-press directly on 2-4 or save synchronously
+        if (buildExportAssets() && state.exportDataURL) {
+          img.src = state.exportDataURL;
+          img.style.display = 'block';
+          canvas.style.display = 'none';
+          card.classList.add('framed');
+        } else {
+          img.removeAttribute('src');
+          img.style.display = 'none';
+          canvas.style.display = 'block';
+          card.classList.remove('framed');
+        }
+      }
+
+      function openSaveModal() {
+        const modal = document.getElementById('save-modal');
+        const modalImg = document.getElementById('save-modal-img');
+        const desc = document.getElementById('save-modal-desc');
+        const shareBtn = document.getElementById('btn-share-save');
+        const dlBtn = document.getElementById('btn-retry-download');
+
+        modalImg.src = state.exportDataURL;
+
+        const inApp = isInAppBrowser();
+        if (inApp) {
+          desc.innerHTML = '인스타그램 등 인앱 브라우저에서는 자동 저장이 제한됩니다.<br />아래 사진을 <strong class="text-[#FF0000]">꾹 눌러</strong> 사진첩에 저장해 주세요.';
+        } else {
+          desc.innerHTML = '아래 사진을 <strong class="text-[#FF0000]">꾹 누르거나</strong> 공유 버튼에서<br /><strong>"이미지 저장"</strong>을 선택해 주세요.';
+        }
+
+        shareBtn.style.display = canShareExportFile() ? 'flex' : 'none';
+        dlBtn.style.display = inApp ? 'none' : 'flex';
+        modal.classList.add('show');
+      }
+
+      function closeSaveModal() {
+        const modal = document.getElementById('save-modal');
+        if (modal) modal.classList.remove('show');
+      }
+
+      function triggerFileDownload() {
+        if (!state.exportDataURL && !state.exportBlob) return;
+        let url = state.exportDataURL;
+        let isObjectURL = false;
+        if (state.exportBlob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          url = URL.createObjectURL(state.exportBlob);
+          isObjectURL = true;
+        }
+
+        const link = document.createElement('a');
+        link.download = 'my-sheep-id-photo.png';
+        link.href = url;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        if (isObjectURL) {
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }
+        showToast('증명사진이 저장되었습니다');
+      }
+
+      function exportIDPhotoPNG() {
+        if (!state.exportDataURL && !buildExportAssets()) {
+          showToast('이미지 생성에 실패했습니다. 웹 주소에서 열어주세요');
+          return;
+        }
+
+        // In-app browsers (Instagram, KakaoTalk, etc.) & iOS Safari use the safe long-press/share modal
+        if (isInAppBrowser() || isIOS()) {
+          openSaveModal();
+          return;
+        }
+
+        triggerFileDownload();
+      }
+
+      /* =========================================================
+         3. IMAGE LOADER & SAFE WHITE-BORDER TRIM / OCCLUSION MASK
+         ========================================================= */
+      function loadImageFromURL(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = url;
+        });
+      }
+
+      function processRealSheepPhoto(img) {
+        assets.rawSheepImg = img;
+        assets.hasRealSheep = true;
+
+        // Safely attempt pixel-level white-border trim & ear/wool occlusion extraction
+        // Wrapped in try/catch so local file:// CORS restrictions never break rendering
+        try {
+          const srcC = document.createElement('canvas');
+          srcC.width = img.naturalWidth || img.width;
+          srcC.height = img.naturalHeight || img.height;
+          const srcCtx = srcC.getContext('2d');
+          srcCtx.drawImage(img, 0, 0);
+
+          const w = srcC.width;
+          const h = srcC.height;
+          const imgData = srcCtx.getImageData(0, 0, w, h).data;
+
+          const isPureWhite = (x, y) => {
+            const idx = (y * w + x) * 4;
+            return imgData[idx] > 245 && imgData[idx + 1] > 245 && imgData[idx + 2] > 245;
+          };
+
+          let top = 0, bottom = h - 1, left = 0, right = w - 1;
+          const midX = Math.floor(w * 0.5);
+          const midY = Math.floor(h * 0.35);
+
+          while (top < h * 0.2 && isPureWhite(midX, top) && isPureWhite(Math.floor(w * 0.25), top)) top++;
+          while (left < w * 0.2 && isPureWhite(left, midY) && isPureWhite(left, Math.floor(h * 0.15))) left++;
+          while (right > w * 0.8 && isPureWhite(right, midY) && isPureWhite(right, Math.floor(h * 0.15))) right--;
+          while (bottom > h * 0.85 && isPureWhite(midX, bottom) && isPureWhite(Math.floor(w * 0.25), bottom)) bottom--;
+
+          const trimW = Math.max(10, right - left + 1);
+          const trimH = Math.max(10, bottom - top + 1);
+
+          const W = 900, H = 1200;
+          const trimmedC = document.createElement('canvas');
+          trimmedC.width = W;
+          trimmedC.height = H;
+          const tCtx = trimmedC.getContext('2d');
+
+          const srcRatio = trimW / trimH;
+          const dstRatio = W / H;
+          let sx = left, sy = top, sw = trimW, sh = trimH;
+          if (srcRatio > dstRatio) {
+            sw = trimH * dstRatio;
+            sx = left + (trimW - sw) * 0.5;
+          } else {
+            sh = trimW / dstRatio;
+            sy = top + (trimH - sh) * 0.5;
+          }
+          tCtx.drawImage(srcC, sx, sy, sw, sh, 0, 0, W, H);
+
+          const pixels = tCtx.getImageData(0, 0, W, H);
+          const d = pixels.data;
+
+          const silC = document.createElement('canvas');
+          silC.width = W; silC.height = H;
+          const silCtx = silC.getContext('2d');
+          const silData = silCtx.createImageData(W, H);
+          const sd = silData.data;
+
+          const occC = document.createElement('canvas');
+          occC.width = W; occC.height = H;
+          const occCtx = occC.getContext('2d');
+          const occData = occCtx.createImageData(W, H);
+          const od = occData.data;
+
+          for (let y = 0; y < H; y++) {
+            const ny = y / H;
+            for (let x = 0; x < W; x++) {
+              const nx = x / W;
+              const idx = (y * W + x) * 4;
+              const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+
+              const redDominance = Math.min(r - g, r - b);
+              let sheepAlpha = 1.0;
+              if (redDominance > 38) sheepAlpha = 0.0;
+              else if (redDominance > 20) sheepAlpha = 1.0 - (redDominance - 20) / 18;
+
+              if (ny > 0.85 && r > 246 && g > 246 && b > 246 && (nx < 0.06 || nx > 0.94)) {
+                sheepAlpha = 0.0;
+              }
+
+              sd[idx] = 0; sd[idx + 1] = 0; sd[idx + 2] = 0;
+              sd[idx + 3] = Math.round(sheepAlpha * 255);
+
+              const inLeftEar = nx >= 0.04 && nx <= 0.31 && ny >= 0.21 && ny <= 0.37;
+              const inRightEar = nx >= 0.69 && nx <= 0.96 && ny >= 0.21 && ny <= 0.37;
+              const inCrownEdge = nx >= 0.28 && nx <= 0.72 && ny >= 0.12 && ny <= 0.26;
+
+              if (sheepAlpha > 0.02 && (inLeftEar || inRightEar || inCrownEdge)) {
+                let zoneFeather = 1.0;
+                if (inCrownEdge && !inLeftEar && !inRightEar) {
+                  const edgeFadeY = ny > 0.22 ? Math.max(0, 1 - (ny - 0.22) / 0.04) : 1.0;
+                  const edgeFadeX = Math.min(1, Math.min(nx - 0.28, 0.72 - nx) / 0.06);
+                  zoneFeather = edgeFadeY * edgeFadeX * 0.85;
+                }
+                od[idx] = r; od[idx + 1] = g; od[idx + 2] = b;
+                od[idx + 3] = Math.round(sheepAlpha * zoneFeather * 255);
+              }
+            }
+          }
+
+          silCtx.putImageData(silData, 0, 0);
+          occCtx.putImageData(occData, 0, 0);
+
+          assets.trimmedSheepCanvas = trimmedC;
+          assets.earOcclusionCanvas = occC;
+          assets.autoSilhouetteURL = silC.toDataURL('image/png');
+        } catch (_) {
+          // Fallback cleanly to direct image drawing if canvas is tainted
+          assets.trimmedSheepCanvas = null;
+          assets.earOcclusionCanvas = null;
+        }
+      }
+
+      /* =========================================================
+         4. SILENT FALLBACK GRAPHICS (IF ./assets/*.png MISSING)
+         ========================================================= */
+      function createFallbackSilhouetteURL() {
+        const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="600" height="800">
+          <path fill="#000000" d="
+            M 12,405 C 2,340 16,275 44,232 C 50,210 56,184 62,162 C 65,152 67,144 68,139
+            C 42,139 18,128 15,112 C 18,96 46,96 78,108 C 84,88 94,72 108,60
+            C 116,52 126,47 136,45 C 145,43 155,43 164,45 C 174,47 184,52 192,60
+            C 206,72 216,88 222,108 C 254,96 282,96 285,112 C 282,128 258,139 232,139
+            C 233,144 235,152 238,162 C 244,184 250,210 256,232 C 284,275 298,340 288,405 Z" />
+          <g fill="#000000">
+            <circle cx="115" cy="59" r="9"/><circle cx="129" cy="50" r="10"/>
+            <circle cx="144" cy="46" r="10"/><circle cx="158" cy="46" r="10"/>
+            <circle cx="172" cy="50" r="10"/><circle cx="186" cy="59" r="9"/>
+            <circle cx="101" cy="72" r="9"/><circle cx="199" cy="72" r="9"/>
+          </g>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+      }
+
+      function createFallbackSheepCanvas() {
+        const W = 900, H = 1200;
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const ctx = c.getContext('2d');
+
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0.00, '#FF0000');
+        bg.addColorStop(0.36, '#FF4E42');
+        bg.addColorStop(0.72, '#FFA19A');
+        bg.addColorStop(1.00, '#FFFFFF');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Soft cream sheep placeholder silhouette
+        ctx.save();
+        ctx.fillStyle = 'rgba(246, 240, 230, 0.94)';
+        ctx.beginPath();
+        ctx.moveTo(W * 0.04, H * 1.02);
+        ctx.bezierCurveTo(W * 0.01, H * 0.85, W * 0.06, H * 0.68, W * 0.15, H * 0.58);
+        ctx.bezierCurveTo(W * 0.17, H * 0.50, W * 0.20, H * 0.42, W * 0.23, H * 0.35);
+        ctx.bezierCurveTo(W * 0.14, H * 0.35, W * 0.06, H * 0.32, W * 0.05, H * 0.28);
+        ctx.bezierCurveTo(W * 0.06, H * 0.24, W * 0.16, H * 0.24, W * 0.26, H * 0.27);
+        ctx.bezierCurveTo(W * 0.30, H * 0.16, W * 0.40, H * 0.11, W * 0.50, H * 0.11);
+        ctx.bezierCurveTo(W * 0.60, H * 0.11, W * 0.70, H * 0.16, W * 0.74, H * 0.27);
+        ctx.bezierCurveTo(W * 0.84, H * 0.24, W * 0.94, H * 0.24, W * 0.95, H * 0.28);
+        ctx.bezierCurveTo(W * 0.94, H * 0.32, W * 0.86, H * 0.35, W * 0.77, H * 0.35);
+        ctx.bezierCurveTo(W * 0.80, H * 0.42, W * 0.83, H * 0.50, W * 0.85, H * 0.58);
+        ctx.bezierCurveTo(W * 0.94, H * 0.68, W * 0.99, H * 0.85, W * 0.96, H * 1.02);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        return c;
+      }
+
+      /* =========================================================
+         5. ASSET LOADING PIPELINE (./assets/ -> Silent Fallback)
+         ========================================================= */
+      async function tryLoadPath(path) {
+        try {
+          const img = await loadImageFromURL(path);
+          return { url: path, img };
+        } catch (_) {
+          return { url: null, img: null };
+        }
+      }
+
+      async function initAllAssets() {
+        assets.fallbackSilhouetteURL = createFallbackSilhouetteURL();
+        assets.fallbackSheepCanvas = createFallbackSheepCanvas();
+
+        const [sb, sil, l0, l1, l2] = await Promise.all([
+          tryLoadPath(ASSET_PATHS.sheepBase),
+          tryLoadPath(ASSET_PATHS.silhouette),
+          tryLoadPath(ASSET_PATHS.loading0),
+          tryLoadPath(ASSET_PATHS.loading1),
+          tryLoadPath(ASSET_PATHS.loading2),
+        ]);
+
+        if (sb.img) processRealSheepPhoto(sb.img);
+        assets.customSilhouetteURL = sil.url;
+        assets.loadingURLs = [l0.url, l1.url, l2.url];
+
+        // Sync silhouette to 2-1 & 2-2
+        const silSrc = assets.customSilhouetteURL || assets.autoSilhouetteURL || assets.fallbackSilhouetteURL;
+        document.getElementById('silhouette-2-1').src = silSrc;
+        document.getElementById('silhouette-2-2').src = silSrc;
+
+        // Sync loading cards 1-1 ~ 1-3
+        const defaultCardURL = assets.trimmedSheepCanvas
+          ? assets.trimmedSheepCanvas.toDataURL('image/png')
+          : (sb.url || assets.fallbackSheepCanvas.toDataURL('image/png'));
+        document.getElementById('load-img-1').src = assets.loadingURLs[0] || defaultCardURL;
+        document.getElementById('load-img-2').src = assets.loadingURLs[1] || defaultCardURL;
+        document.getElementById('load-img-3').src = assets.loadingURLs[2] || defaultCardURL;
+      }
+
+      /* =========================================================
+         6. 1-1 ~ 1-3 LOADING SEQUENCE
+         ========================================================= */
+      let loadingTimers = [];
+      function runLoadingSequence() {
+        loadingTimers.forEach(clearTimeout);
+        loadingTimers = [];
+
+        const overlay = document.getElementById('screen-loading');
+        const grad = document.getElementById('loading-grad-bg');
+        const c1 = document.getElementById('load-card-1');
+        const c2 = document.getElementById('load-card-2');
+        const c3 = document.getElementById('load-card-3');
+
+        overlay.classList.remove('exit-up');
+        overlay.style.display = 'block';
+        grad.classList.remove('enter');
+        c1.classList.remove('show-1');
+        c2.classList.remove('show-2');
+        c3.classList.remove('show-3');
+
+        void overlay.offsetWidth;
+
+        loadingTimers.push(setTimeout(() => grad.classList.add('enter'), 40));
+        loadingTimers.push(setTimeout(() => c1.classList.add('show-1'), 480));
+        loadingTimers.push(setTimeout(() => c2.classList.add('show-2'), 1020));
+        loadingTimers.push(setTimeout(() => c3.classList.add('show-3'), 1560));
+        loadingTimers.push(setTimeout(() => overlay.classList.add('exit-up'), 2280));
+        loadingTimers.push(setTimeout(() => { overlay.style.display = 'none'; }, 2960));
+      }
+
+      /* =========================================================
+         7. SCREEN 2-1: DECALCOMANIA MIRROR DRAWING PAD
+         ========================================================= */
+      const drawCanvas = document.getElementById('draw-canvas');
+      const drawCtx = drawCanvas.getContext('2d');
+      const dotLeft = document.getElementById('dot-left');
+      const dotRight = document.getElementById('dot-right');
+      const sliderThick1 = document.getElementById('slider-thick-1');
+      const sliderThick2 = document.getElementById('slider-thick-2');
+      const btnTo22 = document.getElementById('btn-to-2-2');
+
+      function hasValidDrawing() {
+        if (state.rawPoints.length < 4) return false;
+        let len = 0;
+        for (let i = 1; i < state.rawPoints.length; i++) {
+          len += Math.hypot(
+            state.rawPoints[i].x - state.rawPoints[i - 1].x,
+            state.rawPoints[i].y - state.rawPoints[i - 1].y
+          );
+        }
+        return len >= 0.05;
+      }
+
+      function resizeDrawCanvas() {
+        const frame = document.getElementById('frame-2-1');
+        const rect = frame.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        drawCanvas.width = Math.round(rect.width * dpr);
+        drawCanvas.height = Math.round(rect.height * dpr);
+        drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render2DStroke();
+      }
+
+      function render2DStroke() {
+        const w = drawCanvas.clientWidth;
+        const h = drawCanvas.clientHeight;
+        if (!w || !h) return;
+        drawCtx.clearRect(0, 0, w, h);
+
+        const pts = state.rawPoints;
+        if (pts.length < 2) {
+          dotLeft.classList.add('pulse');
+          dotRight.classList.add('pulse');
+          return;
+        }
+
+        dotLeft.classList.remove('pulse');
+        dotRight.classList.remove('pulse');
+
+        // Smooth Catmull-Rom interpolation for crisp organic 2D preview
+        const curvePts = pts.map((p) => new THREE.Vector2(p.x, p.y));
+        const spline = new THREE.SplineCurve(curvePts);
+        const sampled = spline.getPoints(Math.max(24, pts.length * 3));
+
+        drawCtx.save();
+        drawCtx.lineCap = 'round';
+        drawCtx.lineJoin = 'round';
+        drawCtx.strokeStyle = '#1E1E1E';
+
+        const baseW = Math.max(12, w * 0.070) * state.thickness;
+        const total = sampled.length;
+
+        [false, true].forEach((mirror) => {
+          for (let i = 1; i < total; i++) {
+            const p0 = sampled[i - 1];
+            const p1 = sampled[i];
+            const t = i / (total - 1);
+            drawCtx.lineWidth = Math.max(2.2, baseW * Math.pow(1 - t * 0.87, 1.15));
+            drawCtx.beginPath();
+            drawCtx.moveTo((mirror ? 1 - p0.x : p0.x) * w, p0.y * h);
+            drawCtx.lineTo((mirror ? 1 - p1.x : p1.x) * w, p1.y * h);
+            drawCtx.stroke();
+          }
+        });
+        drawCtx.restore();
+      }
+
+      function getPointerNorm(e) {
+        const rect = drawCanvas.getBoundingClientRect();
+        return {
+          x: Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width)),
+          y: Math.max(0.02, Math.min(0.98, (e.clientY - rect.top) / rect.height)),
+        };
+      }
+
+      drawCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        drawCanvas.setPointerCapture(e.pointerId);
+        state.isDrawing = true;
+
+        const pt = getPointerNorm(e);
+        const anchor = pt.x < 0.5 ? ANCHOR_L : ANCHOR_R;
+        const distNorm = Math.hypot(pt.x - anchor.x, pt.y - anchor.y);
+
+        // Snap cleanly to red root anchor if started within 15% distance
+        const startPt = distNorm <= 0.15 ? { x: anchor.x, y: anchor.y } : pt;
+        state.rawPoints = [startPt];
+        render2DStroke();
+      });
+
+      drawCanvas.addEventListener('pointermove', (e) => {
+        if (!state.isDrawing) return;
+        e.preventDefault();
+        const pt = getPointerNorm(e);
+        const last = state.rawPoints[state.rawPoints.length - 1];
+        if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 0.008) {
+          state.rawPoints.push(pt);
+          render2DStroke();
+        }
+      });
+
+      function endDraw(e) {
+        if (!state.isDrawing) return;
+        state.isDrawing = false;
+        try { drawCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      drawCanvas.addEventListener('pointerup', endDraw);
+      drawCanvas.addEventListener('pointercancel', endDraw);
+
+      /* =========================================================
+         9. HYPER-REALISTIC 3D HORN ENGINE (THREE.JS + 1024px PBR)
+         ========================================================= */
+      const pbrCache = { albedo: null, bump: null, roughness: null };
+
+      function createStudioEnv(renderer) {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0xDCD8D2);
+
+        const softbox = new THREE.Mesh(
+          new THREE.PlaneGeometry(10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xFFFDF8, side: THREE.DoubleSide })
+        );
+        softbox.position.set(0, 6, 2);
+        softbox.rotation.x = Math.PI / 2;
+        envScene.add(softbox);
+
+        // Red-coral backdrop bounce reflection
+        const redBounce = new THREE.Mesh(
+          new THREE.PlaneGeometry(10, 8),
+          new THREE.MeshBasicMaterial({ color: 0xFF3B2B, side: THREE.DoubleSide })
+        );
+        redBounce.position.set(0, 2, -6);
+        envScene.add(redBounce);
+
+        // Warm wool bounce below
+        const woolBounce = new THREE.Mesh(
+          new THREE.PlaneGeometry(10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xF5E6D3, side: THREE.DoubleSide })
+        );
+        woolBounce.position.set(0, -5, 1);
+        woolBounce.rotation.x = -Math.PI / 2;
+        envScene.add(woolBounce);
+
+        const rt = pmrem.fromScene(envScene, 0.04);
+        pmrem.dispose();
+        return rt.texture;
+      }
+
+      // 1024x1024 Procedural Keratin PBR Maps (Albedo, Bump, Roughness)
+      function generateKeratinPBRMaps(hexColor, isNatural) {
+        const W = 1024, H = 1024;
+        const albC = document.createElement('canvas'); albC.width = W; albC.height = H;
+        const aCtx = albC.getContext('2d');
+        const bmpC = document.createElement('canvas'); bmpC.width = W; bmpC.height = H;
+        const bCtx = bmpC.getContext('2d');
+        const rghC = document.createElement('canvas'); rghC.width = W; rghC.height = H;
+        const rCtx = rghC.getContext('2d');
+
+        const baseCol = new THREE.Color(hexColor);
+        const r0 = Math.round(baseCol.r * 255);
+        const g0 = Math.round(baseCol.g * 255);
+        const b0 = Math.round(baseCol.b * 255);
+
+        const numRings = 36;
+        for (let y = 0; y < H; y++) {
+          const u = y / H;
+          const phase = u * Math.PI * 2 * numRings * (1.0 - u * 0.16);
+          const wave = Math.sin(phase) + 0.22 * Math.sin(phase * 2.0 + 0.6);
+          const ridge = Math.max(0, Math.min(1, (wave + 1.22) / 2.44));
+          const fade = Math.max(0.20, 1.0 - u * 0.72);
+
+          // Deep dark crevice AO + warm aged horn variation + weathered tip darkening
+          const ao = 1.0 - (1.0 - ridge) * 0.54 * fade;
+          const rootShadow = 0.76 + Math.min(1, u * 7.5) * 0.24;
+          const tipDark = 1.0 - Math.pow(u, 2.0) * 0.26;
+          const mul = ao * rootShadow * tipDark;
+
+          // Subtle natural ivory-to-amber-brown band shift
+          const ivoryLift = isNatural ? (ridge * 22 * fade) : (ridge * 12 * fade);
+          const cr = Math.max(0, Math.min(255, Math.round(r0 * mul + ivoryLift)));
+          const cg = Math.max(0, Math.min(255, Math.round(g0 * mul + ivoryLift * 0.85)));
+          const cb = Math.max(0, Math.min(255, Math.round(b0 * mul + ivoryLift * 0.62)));
+
+          aCtx.fillStyle = `rgb(${cr},${cg},${cb})`;
+          aCtx.fillRect(0, y, W, 1);
+
+          const bVal = Math.round(128 + (ridge - 0.5) * 240 * fade);
+          bCtx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+          bCtx.fillRect(0, y, W, 1);
+
+          const rVal = Math.round(238 - ridge * 105 * fade);
+          rCtx.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+          rCtx.fillRect(0, y, W, 1);
+        }
+
+        // Fine longitudinal fibrous keratin streaks
+        for (let i = 0; i < 620; i++) {
+          const x = Math.random() * W;
+          const y0 = Math.random() * H * 0.35;
+          const len = H * (0.45 + Math.random() * 0.55);
+          const lw = 0.8 + Math.random() * 1.8;
+          const isDark = Math.random() > 0.44;
+          aCtx.strokeStyle = isDark ? 'rgba(20, 12, 6, 0.16)' : 'rgba(255, 250, 242, 0.11)';
+          aCtx.lineWidth = lw;
+          aCtx.beginPath();
+          aCtx.moveTo(x, y0);
+          aCtx.lineTo(x + (Math.random() - 0.5) * 8, y0 + len);
+          aCtx.stroke();
+
+          bCtx.strokeStyle = isDark ? 'rgba(0,0,0,0.20)' : 'rgba(255,255,255,0.16)';
+          bCtx.lineWidth = lw;
+          bCtx.beginPath();
+          bCtx.moveTo(x, y0);
+          bCtx.lineTo(x + (Math.random() - 0.5) * 8, y0 + len);
+          bCtx.stroke();
+        }
+
+        if (pbrCache.albedo) pbrCache.albedo.dispose();
+        if (pbrCache.bump) pbrCache.bump.dispose();
+        if (pbrCache.roughness) pbrCache.roughness.dispose();
+
+        const albedo = new THREE.CanvasTexture(albC);
+        albedo.encoding = THREE.sRGBEncoding;
+        albedo.wrapS = THREE.RepeatWrapping;
+        albedo.wrapT = THREE.ClampToEdgeWrapping;
+
+        const bump = new THREE.CanvasTexture(bmpC);
+        bump.wrapS = THREE.RepeatWrapping;
+        bump.wrapT = THREE.ClampToEdgeWrapping;
+
+        const roughness = new THREE.CanvasTexture(rghC);
+        roughness.wrapS = THREE.RepeatWrapping;
+        roughness.wrapT = THREE.ClampToEdgeWrapping;
+
+        pbrCache.albedo = albedo;
+        pbrCache.bump = bump;
+        pbrCache.roughness = roughness;
+        return pbrCache;
+      }
+
+      function computeParallelTransportFrames(curve, segments) {
+        const tangents = [], normals = [], binormals = [];
+        for (let i = 0; i <= segments; i++) {
+          tangents.push(curve.getTangentAt(i / segments).normalize());
+        }
+        const t0 = tangents[0];
+        const ref = Math.abs(t0.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
+        const n0 = new THREE.Vector3().crossVectors(t0, ref).normalize();
+        const b0 = new THREE.Vector3().crossVectors(t0, n0).normalize();
+        normals.push(n0);
+        binormals.push(b0);
+
+        const axis = new THREE.Vector3();
+        for (let i = 1; i <= segments; i++) {
+          const prevT = tangents[i - 1];
+          const currT = tangents[i];
+          const prevN = normals[i - 1].clone();
+          axis.crossVectors(prevT, currT);
+          if (axis.length() > 1e-5) {
+            axis.normalize();
+            const angle = Math.acos(Math.max(-1, Math.min(1, prevT.dot(currT))));
+            prevN.applyAxisAngle(axis, angle);
+          }
+          prevN.sub(currT.clone().multiplyScalar(prevN.dot(currT))).normalize();
+          const currB = new THREE.Vector3().crossVectors(currT, prevN).normalize();
+          normals.push(prevN);
+          binormals.push(currB);
+        }
+        return { tangents, normals, binormals };
+      }
+
+      function build3DHornGeometry(rawPoints, mirrorX) {
+        const pts = rawPoints.length >= 3 ? rawPoints : [
+          { x: 0.67, y: 0.205 }, { x: 0.82, y: 0.13 }, { x: 0.90, y: 0.25 }, { x: 0.83, y: 0.37 }
+        ];
+
+        const ctrl = [];
+        const step = Math.max(1, Math.floor(pts.length / 26));
+        for (let i = 0; i < pts.length; i += step) {
+          const t = i / (pts.length - 1);
+          const nx = mirrorX ? 1 - pts[i].x : pts[i].x;
+          const ny = pts[i].y;
+          const wx = nx - 0.5;
+          const wy = (0.5 - ny) * ASPECT_H;
+          // Realistic 3D Z-depth: emerges slightly back from skull, arches around ear plane, curls gently forward
+          const wz = -0.05 * Math.sin(t * Math.PI * 0.7) + 0.15 * Math.pow(t, 1.4);
+          ctrl.push(new THREE.Vector3(wx, wy, wz));
+        }
+
+        const last = pts[pts.length - 1];
+        const lastVec = new THREE.Vector3(
+          (mirrorX ? 1 - last.x : last.x) - 0.5,
+          (0.5 - last.y) * ASPECT_H,
+          0.11
+        );
+        if (ctrl[ctrl.length - 1].distanceTo(lastVec) > 0.004) {
+          ctrl.push(lastVec);
+        }
+
+        const curve = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal', 0.5);
+        const tubularSegs = 140;
+        const radialSegs = 30;
+        const { normals, binormals } = computeParallelTransportFrames(curve, tubularSegs);
+
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        const baseR = 0.048 * state.thickness;
+        const tipR = 0.0032;
+        const numRings = 36;
+        const ridgeAmp = 0.125;
+
+        for (let i = 0; i <= tubularSegs; i++) {
+          const u = i / tubularSegs;
+          const p = curve.getPointAt(u);
+          const N = normals[i];
+          const B = binormals[i];
+
+          const taper = Math.pow(1 - u, 1.06);
+          const phase = u * Math.PI * 2 * numRings * (1.0 - u * 0.16);
+          const ridgeWave = Math.pow((Math.sin(phase) + 1) * 0.5, 0.70) - 0.5;
+          const ridgeFade = Math.max(0.14, 1.0 - u * 0.76);
+          const rScale = (tipR + (baseR - tipR) * taper) * (1.0 + ridgeWave * ridgeAmp * 2.0 * ridgeFade);
+          const twist = u * 0.85 * (mirrorX ? -1 : 1);
+
+          for (let j = 0; j <= radialSegs; j++) {
+            const vf = j / radialSegs;
+            const theta = vf * Math.PI * 2 + twist;
+            // Authentic rounded-triangular / D-shaped ram horn cross-section
+            const dShape = 1.0 + 0.13 * Math.cos(3 * theta) + 0.08 * Math.cos(2 * theta);
+            const r = rScale * dShape;
+            const cos = Math.cos(theta);
+            const sin = Math.sin(theta);
+
+            positions.push(
+              p.x + r * (cos * N.x + sin * B.x),
+              p.y + r * (cos * N.y + sin * B.y),
+              p.z + r * (cos * N.z + sin * B.z)
+            );
+            uvs.push(vf, u);
+          }
+        }
+
+        const stride = radialSegs + 1;
+        for (let i = 0; i < tubularSegs; i++) {
+          for (let j = 0; j < radialSegs; j++) {
+            const a = i * stride + j;
+            const b = (i + 1) * stride + j;
+            const c = (i + 1) * stride + (j + 1);
+            const d = i * stride + (j + 1);
+            indices.push(a, b, d, b, c, d);
+          }
+        }
+
+        // Cap base & tip
+        const baseIdx = positions.length / 3;
+        const p0 = curve.getPointAt(0);
+        positions.push(p0.x, p0.y, p0.z);
+        uvs.push(0.5, 0);
+        for (let j = 0; j < radialSegs; j++) indices.push(baseIdx, j + 1, j);
+
+        const tipIdx = positions.length / 3;
+        const p1 = curve.getPointAt(1);
+        positions.push(p1.x, p1.y, p1.z);
+        uvs.push(0.5, 1);
+        const lastRing = tubularSegs * stride;
+        for (let j = 0; j < radialSegs; j++) indices.push(tipIdx, lastRing + j, lastRing + j + 1);
+
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geom.setIndex(indices);
+        geom.computeVertexNormals();
+        return geom;
+      }
+
+      const horn3D = {
+        ready: false,
+        scene: null,
+        camera: null,
+        renderer: null,
+        group: null,
+        material: null,
+      };
+
+      function initHorn3D() {
+        const container = document.getElementById('frame-2-2');
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+
+        if (!horn3D.ready) {
+          horn3D.scene = new THREE.Scene();
+
+          // Studio Lighting Matched to 증명사진 (초안)_3.png
+          const hemi = new THREE.HemisphereLight(0xFFFDF8, 0xF5E6D3, 0.85);
+          hemi.position.set(0, 4, 2);
+          horn3D.scene.add(hemi);
+
+          // Frontal-upper studio softbox key light
+          const key = new THREE.DirectionalLight(0xFFFDF8, 1.22);
+          key.position.set(-1.2, 2.8, 3.8);
+          horn3D.scene.add(key);
+
+          // Warm wool-bounce lower fill light
+          const woolFill = new THREE.DirectionalLight(0xF5E6D3, 0.55);
+          woolFill.position.set(1.8, -1.6, 2.8);
+          horn3D.scene.add(woolFill);
+
+          // Soft red-coral upper rim light matching the bright red ID photo backdrop
+          const redRim = new THREE.DirectionalLight(0xFF3B2B, 0.88);
+          redRim.position.set(0, 2.6, -2.8);
+          horn3D.scene.add(redRim);
+
+          horn3D.camera = new THREE.OrthographicCamera(
+            -0.5, 0.5,
+            ASPECT_H / 2, -ASPECT_H / 2,
+            -5, 5
+          );
+          horn3D.camera.position.set(0, 0, 2);
+          horn3D.camera.lookAt(0, 0, 0);
+
+          horn3D.renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+            preserveDrawingBuffer: true,
+          });
+          horn3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          horn3D.renderer.outputEncoding = THREE.sRGBEncoding;
+          horn3D.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          horn3D.renderer.toneMappingExposure = 1.05;
+          horn3D.scene.environment = createStudioEnv(horn3D.renderer);
+
+          horn3D.group = new THREE.Group();
+          horn3D.scene.add(horn3D.group);
+          container.appendChild(horn3D.renderer.domElement);
+
+          horn3D.ready = true;
+        }
+
+        horn3D.renderer.setSize(w, h, false);
+        rebuild3DHorns();
+      }
+
+      function rebuild3DHorns() {
+        if (!horn3D.ready) return;
+
+        while (horn3D.group.children.length > 0) {
+          const m = horn3D.group.children[0];
+          horn3D.group.remove(m);
+          if (m.geometry) m.geometry.dispose();
+        }
+
+        const isNat = state.activeSwatchHex === null;
+        const maps = generateKeratinPBRMaps(state.hornColor, isNat);
+
+        if (!horn3D.material) {
+          horn3D.material = new THREE.MeshStandardMaterial({
+            map: maps.albedo,
+            bumpMap: maps.bump,
+            bumpScale: 0.015,
+            roughnessMap: maps.roughness,
+            roughness: 0.76,
+            metalness: 0.06,
+            envMapIntensity: 0.95,
+          });
+        } else {
+          horn3D.material.map = maps.albedo;
+          horn3D.material.bumpMap = maps.bump;
+          horn3D.material.roughnessMap = maps.roughness;
+          horn3D.material.needsUpdate = true;
+        }
+
+        horn3D.group.add(new THREE.Mesh(build3DHornGeometry(state.rawPoints, false), horn3D.material));
+        horn3D.group.add(new THREE.Mesh(build3DHornGeometry(state.rawPoints, true), horn3D.material));
+        horn3D.renderer.render(horn3D.scene, horn3D.camera);
+      }
+
+      function toggleHornSwatch(hex) {
+        if (state.activeSwatchHex === hex) {
+          // Clicking active swatch toggles back to natural photorealistic horn
+          state.activeSwatchHex = null;
+          state.hornColor = NATURAL_HORN_HEX;
+        } else {
+          state.activeSwatchHex = hex;
+          state.hornColor = hex;
+        }
+
+        document.querySelectorAll('.swatch-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.hex === state.activeSwatchHex);
+        });
+
+        if (horn3D.ready && horn3D.material) {
+          const maps = generateKeratinPBRMaps(state.hornColor, state.activeSwatchHex === null);
+          horn3D.material.map = maps.albedo;
+          horn3D.material.bumpMap = maps.bump;
+          horn3D.material.roughnessMap = maps.roughness;
+          horn3D.material.needsUpdate = true;
+          horn3D.renderer.render(horn3D.scene, horn3D.camera);
+        }
+      }
+
+      function captureHighRes3DHornCanvas() {
+        const prevW = horn3D.renderer.domElement.clientWidth || 360;
+        const prevH = horn3D.renderer.domElement.clientHeight || 480;
+        const prevPR = horn3D.renderer.getPixelRatio();
+
+        const W = 978, H = 1328; // Exact inner size of 1050x1400 with 36px border
+        horn3D.renderer.setPixelRatio(1);
+        horn3D.renderer.setSize(W, H, false);
+        horn3D.renderer.render(horn3D.scene, horn3D.camera);
+
+        const snap = document.createElement('canvas');
+        snap.width = W;
+        snap.height = H;
+        snap.getContext('2d').drawImage(horn3D.renderer.domElement, 0, 0);
+
+        horn3D.renderer.setPixelRatio(prevPR);
+        horn3D.renderer.setSize(prevW, prevH, false);
+        horn3D.renderer.render(horn3D.scene, horn3D.camera);
+        return snap;
+      }
+
+      /* =========================================================
+         10. MULTI-LAYER PHOTOGRAPHIC COMPOSITING ENGINE (2-4 & PNG)
+         ========================================================= */
+      function renderPhotographicComposite(targetCtx, W, H, hornSnap) {
+        // 1. Base real sheep ID photo (trimmed) or raw image or fallback
+        if (assets.trimmedSheepCanvas) {
+          targetCtx.drawImage(assets.trimmedSheepCanvas, 0, 0, W, H);
+        } else if (assets.rawSheepImg) {
+          targetCtx.drawImage(assets.rawSheepImg, 0, 0, W, H);
+        } else {
+          targetCtx.drawImage(assets.fallbackSheepCanvas, 0, 0, W, H);
+        }
+
+        // Determine root coordinates (use user's first point mirrored)
+        const startPt = state.rawPoints[0] || ANCHOR_R;
+        const roots = [
+          { x: startPt.x * W, y: startPt.y * H },
+          { x: (1 - startPt.x) * W, y: startPt.y * H },
+        ];
+
+        // 2. Soft Contact Shadow & Ambient Occlusion onto forehead wool (multiply)
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'multiply';
+        const shadowR = W * 0.095 * state.thickness;
+        roots.forEach((rt) => {
+          const g = targetCtx.createRadialGradient(
+            rt.x, rt.y + shadowR * 0.16, shadowR * 0.1,
+            rt.x, rt.y + shadowR * 0.25, shadowR
+          );
+          g.addColorStop(0, 'rgba(55, 36, 22, 0.42)');
+          g.addColorStop(0.55, 'rgba(72, 48, 30, 0.18)');
+          g.addColorStop(1, 'rgba(72, 48, 30, 0)');
+          targetCtx.fillStyle = g;
+          targetCtx.beginPath();
+          targetCtx.ellipse(rt.x, rt.y + shadowR * 0.22, shadowR, shadowR * 0.72, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+        });
+        targetCtx.restore();
+
+        // 3. Feathered Root-Entry 3D Horn Layer (nestles softly into curly forehead wool)
+        const hornWork = document.createElement('canvas');
+        hornWork.width = W;
+        hornWork.height = H;
+        const hCtx = hornWork.getContext('2d');
+        hCtx.drawImage(hornSnap, 0, 0, W, H);
+
+        // Subtle root-entry soft erase so base merges into wool instead of looking pasted on
+        hCtx.save();
+        hCtx.globalCompositeOperation = 'destination-out';
+        const featherR = W * 0.042 * state.thickness;
+        roots.forEach((rt) => {
+          const fg = hCtx.createRadialGradient(rt.x, rt.y, 0, rt.x, rt.y, featherR);
+          fg.addColorStop(0, 'rgba(0,0,0,0.65)');
+          fg.addColorStop(0.55, 'rgba(0,0,0,0.22)');
+          fg.addColorStop(1, 'rgba(0,0,0,0)');
+          hCtx.fillStyle = fg;
+          hCtx.beginPath();
+          hCtx.arc(rt.x, rt.y, featherR, 0, Math.PI * 2);
+          hCtx.fill();
+        });
+        hCtx.restore();
+
+        // Apply subtle photographic sensor grain onto horn layer only
+        const hImg = hCtx.getImageData(0, 0, W, H);
+        const hd = hImg.data;
+        for (let i = 0; i < hd.length; i += 4) {
+          if (hd[i + 3] > 12) {
+            const grain = (Math.random() - 0.5) * 14;
+            hd[i] = Math.max(0, Math.min(255, hd[i] + grain));
+            hd[i + 1] = Math.max(0, Math.min(255, hd[i + 1] + grain));
+            hd[i + 2] = Math.max(0, Math.min(255, hd[i + 2] + grain));
+          }
+        }
+        hCtx.putImageData(hImg, 0, 0);
+
+        targetCtx.drawImage(hornWork, 0, 0, W, H);
+
+        // 4. Smart Photographic Ear & Crown Wool Occlusion Layer
+        if (assets.hasRealSheep && assets.earOcclusionCanvas) {
+          targetCtx.drawImage(assets.earOcclusionCanvas, 0, 0, W, H);
+        }
+      }
+
+      /* =========================================================
+         11. 2-3 CAMERA SHUTTER SOUND + WHITE FLASH
+         ========================================================= */
+      function playShutterSound() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+
+          const osc = ctx.createOscillator();
+          const oscGain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1450, now);
+          osc.frequency.exponentialRampToValueAtTime(170, now + 0.036);
+          oscGain.gain.setValueAtTime(0.32, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+          osc.connect(oscGain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.046);
+
+          const bufSize = Math.floor(ctx.sampleRate * 0.09);
+          const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.24));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = noiseBuf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2500, now);
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.45, now + 0.012);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.092);
+          noise.connect(filter).connect(nGain).connect(ctx.destination);
+          noise.start(now + 0.012);
+        } catch (_) {}
+      }
+
+      function triggerFlashToResult() {
+        playShutterSound();
+        state.lastHornCanvas = captureHighRes3DHornCanvas();
+
+        const flash = document.getElementById('flash-overlay');
+        flash.style.transition = 'opacity 55ms ease-out';
+        flash.style.opacity = '1';
+
+        setTimeout(() => {
+          showScreen('step4');
+          renderFinalCompositePreview();
+          setTimeout(() => {
+            flash.style.transition = 'opacity 520ms ease-out';
+            flash.style.opacity = '0';
+          }, 180);
+        }, 70);
+      }
+
+      /* =========================================================
+         12. SCREEN ROUTING & UI WIRING
+         ========================================================= */
+      function showScreen(id) {
+        closeSaveModal();
+        state.screen = id;
+        ['step1', 'step2', 'step4'].forEach((s) => {
+          document.getElementById(`screen-${s}`).classList.toggle('active', s === id);
+        });
+        requestAnimationFrame(() => {
+          if (id === 'step1') resizeDrawCanvas();
+          if (id === 'step2') initHorn3D();
+        });
+      }
+
+      function initUI() {
+        // Build Swatch Row: Exact 8 Figma Swatches
+        const swatchRow = document.getElementById('swatch-row');
+        FIGMA_SWATCHES.forEach((sw) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'swatch-btn';
+          btn.dataset.hex = sw.hex;
+          btn.style.backgroundColor = sw.hex;
+          btn.title = sw.name;
+          btn.addEventListener('click', () => toggleHornSwatch(sw.hex));
+          swatchRow.appendChild(btn);
+        });
+
+        // Sliders
+        sliderThick1.addEventListener('input', (e) => {
+          state.thickness = parseFloat(e.target.value);
+          sliderThick2.value = state.thickness;
+          render2DStroke();
+        });
+        sliderThick2.addEventListener('input', (e) => {
+          state.thickness = parseFloat(e.target.value);
+          sliderThick1.value = state.thickness;
+          rebuild3DHorns();
+        });
+
+        // Buttons
+        document.getElementById('btn-clear-1').addEventListener('click', () => {
+          state.rawPoints = [];
+          render2DStroke();
+        });
+        btnTo22.addEventListener('click', () => {
+          if (!hasValidDrawing()) {
+            dotLeft.classList.add('pulse');
+            dotRight.classList.add('pulse');
+            showToast('빨간 점에서 뿔을 그려주세요');
+            return;
+          }
+          showScreen('step2');
+        });
+        document.getElementById('btn-back-2-1').addEventListener('click', () => showScreen('step1'));
+        document.getElementById('btn-take-photo').addEventListener('click', triggerFlashToResult);
+        document.getElementById('btn-restart').addEventListener('click', () => showScreen('step1'));
+        document.getElementById('btn-save-png').addEventListener('click', exportIDPhotoPNG);
+        document.getElementById('btn-close-save-modal').addEventListener('click', closeSaveModal);
+        document.getElementById('save-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'save-modal') closeSaveModal();
+        });
+        document.getElementById('btn-retry-download').addEventListener('click', triggerFileDownload);
+        document.getElementById('btn-share-save').addEventListener('click', () => {
+          if (!canShareExportFile()) {
+            showToast('아래 사진을 꾹 눌러 저장해 주세요');
+            return;
+          }
+          try {
+            const sharePromise = navigator.share({
+              files: [state.exportFile],
+              title: '2027 나만의 양 증명사진',
+            });
+            if (sharePromise && typeof sharePromise.catch === 'function') {
+              sharePromise.catch((err) => {
+                if (!err || err.name !== 'AbortError') {
+                  showToast('아래 사진을 꾹 눌러 저장해 주세요');
+                }
+              });
+            }
+          } catch (_) {
+            showToast('아래 사진을 꾹 눌러 저장해 주세요');
+          }
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        if (state.screen === 'step1') resizeDrawCanvas();
+        if (state.screen === 'step2' && horn3D.ready) {
+          const frame = document.getElementById('frame-2-2');
+          horn3D.renderer.setSize(frame.clientWidth, frame.clientHeight, false);
+          horn3D.renderer.render(horn3D.scene, horn3D.camera);
+        }
+      });
+
+      window.onload = async function () {
+        initUI();
+        await initAllAssets();
+        showScreen('step1');
+        runLoadingSequence();
+      };
+    })();
+  </script>
+</body>
+</html>
